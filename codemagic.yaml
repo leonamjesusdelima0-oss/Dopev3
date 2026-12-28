@@ -1,0 +1,44 @@
+workflows:
+  ios-release:
+    name: 3105 IPA (unsigned)
+    max_build_duration: 60
+    environment:
+      vars:
+        XCODE_WORKSPACE: ""
+        XCODE_PROJECT: ThreeOneOSFive.xcodeproj
+        XCODE_SCHEME: "3105"
+        APP_NAME: "3105"
+        BUNDLE_ID: "com.apple.mobile.MobileHouseArrest"
+      xcode: 16.2
+      cocoapods: default
+    scripts:
+      - name: Build unsigned IPA
+        script: |
+          set -euo pipefail
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$CM_BUILD_DIR/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+          APP="$CM_BUILD_DIR/build/Build/Products/Release-iphoneos/$APP_NAME.app"
+          test -d "$APP"
+          test -f "$APP/HS_ALTO.3105"
+          test -f "$APP/HS_PESCOCO_ALTO.3105"
+          mkdir -p "$CM_BUILD_DIR/Payload"
+          cp -R "$APP" "$CM_BUILD_DIR/Payload/"
+          cd "$CM_BUILD_DIR"
+          zip -qry 3105.ipa Payload
+          ls -lh 3105.ipa
+    artifacts:
+      - path: $CM_BUILD_DIR/3105.ipa
+    publishing:
+      email:
+        recipients:
+          - notify@codemagic.io
